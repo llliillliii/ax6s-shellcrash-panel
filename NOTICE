@@ -1,0 +1,4 @@
+Panel frontend adapted from wcbspp/padavan-shellcrash-panel (GPL-3.0-only).
+This repository only integrates the Xiaomi router web UI with an existing ShellCrash installation and provides reversible MiWiFi 1.2.7 optimizations; it does not bundle, patch, install or replace ShellCrash, its tools, kernels, rules or third-party binaries.
+ShellCrash upstream: https://github.com/juewuy/ShellCrash
+Private configurations, subscription URLs, passwords, device identities and SSH keys are excluded.

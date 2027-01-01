@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShellCrash 管理</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--line:#e3e8f0;--text:#253348;--muted:#798494;--blue:#1c62cf;--green:#16a34a;--red:#dc2626;--amber:#d97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 14px 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+h1,h2,h3{margin:0;font-weight:600}h1{font-size:19px}h2{font-size:16px;margin-bottom:12px}h3{font-size:14px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:6px}
+.dot.on{background:var(--green)}.dot.off{background:var(--red)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#edf3ff;color:var(--blue);font-size:12px}
+.muted{color:var(--muted);font-size:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px}
+.tabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+button.act{background:var(--blue);border:1px solid var(--blue);color:#fff;border-radius:7px;padding:7px 13px;cursor:pointer;font-size:13px}
+button.act:hover{opacity:.9}button.sec{background:#fff;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:7px 12px;cursor:pointer;font-size:13px}
+button.danger{background:#fff;border:1px solid #f2b8b5;color:var(--red);border-radius:7px;padding:7px 12px;cursor:pointer;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--text);background:#fff;border:1px solid #cfd7e3;border-radius:7px;padding:7px 9px;outline:none;max-width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.field{margin-bottom:12px}
+.msg{padding:10px 14px;border-radius:8px;margin-bottom:12px;display:none;font-size:13px}
+.msg.show{display:block}.msg.ok{background:#eaf8ef;color:#166534}.msg.err{background:#fef2f2;color:#991b1b}.msg.info{background:#eff6ff;color:#1e40af}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;white-space:nowrap}td input{width:100%}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat div{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat b{display:block;font-size:17px;font-weight:600}.stat span{font-size:12px;color:var(--muted)}
+pre{background:#0f172a;color:#dbeafe;border-radius:8px;padding:12px;overflow:auto;max-height:420px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;margin:0}
+.sub-row{display:grid;grid-template-columns:160px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+@media(max-width:640px){.sub-row{grid-template-columns:1fr auto}.sub-row input:first-child{grid-column:1 / -1}}
+</style>
+</head><body><div class="wrap">
+<div class="top"><div><h1>ShellCrash 管理 <span class="badge" id="layout">—</span></h1><div class="muted" id="headline">正在读取运行状态…</div></div>
+<div class="row"><button class="sec" id="refresh">刷新</button><button class="sec" id="btn-start">启动</button><button class="sec" id="btn-stop">停止</button><button class="sec" id="btn-restart">重启</button></div></div>
+<div class="msg" id="msg"></div>
+<div class="tabs" id="tabs">
+<button data-tab="nodes" class="active">切换节点</button>
+<button data-tab="sub">更新订阅</button>
+<button data-tab="core">切换内核</button>
+<button data-tab="dns">设置 DNS</button>
+<button data-tab="logs">查看日志</button>
+<button data-tab="status">运行状态</button>
+</div>
+<section id="tab-nodes" class="tab"><div class="card"><h2>代理节点</h2><div class="muted" style="margin-bottom:12px">切换策略组节点通过 ShellCrash 内核接口实时生效，不改动已安装脚本。</div><div id="nodes-content" class="muted">加载中…</div></div></section>
+<section id="tab-sub" class="tab" style="display:none"><div class="card"><h2>订阅管理</h2>
+<div class="muted" style="margin-bottom:12px">对应官方 <code>configs/providers.cfg</code>。保存后调用官方订阅生成流程并重启；更新订阅仅使用当前已保存列表。</div>
+<div id="sub-rows"></div><div class="row" style="margin-top:10px"><button class="sec" id="sub-add">添加订阅</button><button class="act" id="sub-save">保存并更新订阅</button><button class="sec" id="sub-update">仅更新当前订阅</button></div>
+</div></section>
+<section id="tab-core" class="tab" style="display:none"><div class="card"><h2>内核切换</h2><div class="muted" style="margin-bottom:12px">对应官方 <code>ShellCrash.cfg</code> 的 <code>crashcore</code>，切换后调用官方 <code>start.sh restart</code>；失败自动恢复原内核。</div>
+<div class="row"><label style="margin:0">当前内核</label><strong id="core-current">—</strong><span class="badge" id="core-ver">—</span></div>
+<div class="row" style="margin-top:14px"><select id="core-kind"><option value="singbox">sing-box (singbox)</option><option value="singboxr">sing-box (singboxr)</option><option value="meta">Mihomo (meta)</option><option value="clash">Clash (clash)</option><option value="clashpre">Clash Premium (clashpre)</option></select><button class="act" id="core-apply">切换并重启</button></div>
+</div></section>
+<section id="tab-dns" class="tab" style="display:none"><div class="card"><h2>DNS 设置</h2><div class="muted" style="margin-bottom:14px">对应官方 <code>ShellCrash.cfg</code> 的 DNS 项，保存失败自动回滚。</div>
+<div class="grid">
+<div class="field"><label>DNS 模式 (dns_mod)</label><select id="dns_mod"><option value="mix">mix（CN 真实 IP，其余 Fake-IP）</option><option value="route">route（CN 真实 IP，其余走代理 DNS）</option><option value="redir_host">redir_host（兼容第三方 DNS）</option></select></div>
+<div class="field"><label>DNS 防泄漏 (dns_protect)</label><select id="dns_protect"><option value="ON">开启</option><option value="OFF">关闭</option></select></div>
+<div class="field"><label>Hosts 优化 (hosts_opt)</label><select id="hosts_opt"><option value="ON">开启</option><option value="OFF">关闭</option></select></div>
+<div class="field"><label>ECS 优化 (ecs_subnet)</label><select id="ecs_subnet"><option value="OFF">关闭</option><option value="ON">开启</option></select></div>
+<div class="field"><label>IPv6 DNS (ipv6_dns)</label><select id="ipv6_dns"><option value="OFF">关闭</option><option value="ON">开启</option></select></div>
+<div class="field"><label>劫持端口 (dns_redir_port)</label><input id="dns_redir_port" placeholder="留空使用默认"></div>
+</div>
+<div class="field"><label>境内 DNS (dns_nameserver，逗号分隔)</label><input id="dns_nameserver" placeholder="223.5.5.5, 1.2.4.8"></div>
+<div class="field"><label>境外 DNS (dns_fallback，逗号分隔)</label><input id="dns_fallback" placeholder="1.1.1.1, 8.8.8.8"></div>
+<div class="field"><label>解析 DNS (dns_resolver，逗号分隔)</label><input id="dns_resolver" placeholder="223.5.5.5, 2400:3200::1"></div>
+<div class="row"><button class="act" id="dns-save">保存并重启</button></div>
+</div></section>
+<section id="tab-logs" class="tab" style="display:none"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>日志</h2><div class="row"><button class="sec" id="logs-refresh">刷新</button><button class="danger" id="logs-clear">清空面板日志</button></div></div>
+<pre id="log-output">加载中…</pre></div></section>
+<section id="tab-status" class="tab" style="display:none"><div class="card"><h2>运行状态</h2><div class="stat" id="stat-cards" style="margin-bottom:14px"></div><table><tbody id="status-rows"></tbody></table></div></section>
+</div><script src="@@BASE@@/asset?name=panel.js"></script></body></html>
